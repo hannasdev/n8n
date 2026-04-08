@@ -62,7 +62,7 @@ describe('Pokémon Node', () => {
 	describe('get operation', () => {
 		beforeEach(() => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'get',
 				};
@@ -72,7 +72,7 @@ describe('Pokémon Node', () => {
 
 		it('returns Pokémon data when fetched by name', async () => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'get',
 					pokemonNameOrId: 'pikachu',
@@ -89,7 +89,7 @@ describe('Pokémon Node', () => {
 
 		it('returns Pokémon data when fetched by numeric ID', async () => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'get',
 					pokemonNameOrId: '25',
@@ -106,7 +106,7 @@ describe('Pokémon Node', () => {
 
 		it('normalises the name to lowercase before requesting', async () => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'get',
 					pokemonNameOrId: 'PIKACHU',
@@ -122,7 +122,7 @@ describe('Pokémon Node', () => {
 
 		it('re-throws the error when continueOnFail is false', async () => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'get',
 					pokemonNameOrId: 'unknown-pokemon',
@@ -140,7 +140,7 @@ describe('Pokémon Node', () => {
 
 		it('stores the error in output when continueOnFail is true', async () => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'get',
 					pokemonNameOrId: 'unknown-pokemon',
@@ -159,7 +159,7 @@ describe('Pokémon Node', () => {
 	describe('getMany operation', () => {
 		it('returns a limited list of Pokémon', async () => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'getMany',
 					returnAll: false,
@@ -178,7 +178,7 @@ describe('Pokémon Node', () => {
 
 		it('returns all Pokémon when returnAll is true', async () => {
 			mockExecuteFunctions.getNodeParameter.mockImplementation((param) => {
-				const params: Record<string, unknown> = {
+				const params: Record<string, string | number | boolean> = {
 					resource: 'pokemon',
 					operation: 'getMany',
 					returnAll: true,
