@@ -73,13 +73,54 @@ The API is public, no auth needed. Two endpoints:
 
 ## The Implementation
 
-The first build takes a lot of time.
+### Build failures (Node.js compatibility)
 
-Build fails due to kafka dependency that is not compatible with Node v25. (SlowBuffer was removed in Node v10!).
+The first `pnpm build` failed with a misleading error:
 
-Trying out v22 instead.
+```sh
+ApplicationError: Class could not be found. Please check if the class is named correctly. { className: 'Kafka' }
+```
 
-n8n-editor-ui - EPIPE error during build (Node v25.8.2 issue)
-n8n-nodes-base - also failed
+Root cause: `avsc@5.7.6` (transitive dep via `@kafkajs/confluent-schema-registry` → Kafka node) calls `new buffer.SlowBuffer()` at module load time. `SlowBuffer` was removed in Node.js 22+. The VM isolation used by `n8n-generate-metadata` catches the `TypeError` and surfaces it as the misleading "class not found" error.
 
-Found a claude plugin mentioned in /.claude/. Trying to set it up to get any potential benef
+Fix: created `patches/avsc@5.7.6.patch` (backporting the fix from `avsc@5.7.9`) and registered it in `pnpm.patchedDependencies`. This was submitted upstream as [PR #28206](https://github.com/n8n-io/n8n/pull/28206) with associated [issue #28207](https://github.com/n8n-io/n8n/issues/28207).
+
+A second issue: `sqlite3` native binary was missing. `sqlite3` uses N-API (`prebuild-install -r napi`), so binaries are forward-compatible across Node versions — but the `postinstall` download had silently failed during `pnpm install`. Running `prebuild-install -r napi` manually from the sqlite3 package directory resolved it.
+
+After switching to Node.js 22 (via nvm) and applying both fixes: `Tasks: 57 successful, 57 total`.
+
+### Pokemon node implementation
+
+Followed the recommended order from the plan exactly:
+
+1. **`GenericFunctions.ts`** — `pokeApiRequest` wraps `this.helpers.httpRequest` against `https://pokeapi.co/api/v2`, throwing `NodeApiError` on failure. `pokeApiRequestAllItems` paginates at 100/page via `limit`/`offset` until `offset >= count`.
+
+2. **`Pokemon.node.ts`** — Node class with resource/operation selectors. One small refinement from the plan: `NodeOperationError` is used for unknown resource/operation branches (logic errors), while `NodeApiError` is used for HTTP failures in `GenericFunctions.ts`. This is the correct split per n8n conventions. Names are normalised to lowercase and trimmed before being passed to the API.
+
+3. **`Pokemon.node.json`** — Codex metadata: category `Miscellaneous`, `primaryDocumentation` pointing to the PokéAPI docs.
+
+4. **`pokemon.svg`** — Minimal pokéball SVG (no official asset exists).
+
+5. **Registered** in `packages/nodes-base/package.json` under `n8n.nodes`.
+
+6. **Tests** — 7 Jest unit tests covering: get by name, get by numeric ID, name normalisation to lowercase, error re-throw when `continueOnFail=false`, error stored in output when `continueOnFail=true`, limited list, return-all via pagination helper.
+
+7. **Smoke test** — ran `pnpm dev`, opened `http://localhost:5678`, added the Pokémon node to a workflow. Both `Get` (pikachu, 25) and `Get Many` (limit + returnAll) returned correct data. Initial testing on a homeserver appeared to fail — confirmed to be a firewall blocking outbound requests to `pokeapi.co`, not a node bug.
+
+### Quality checks
+
+| Check | Result |
+| --- | --- |
+| `pnpm test` (Pokemon) | ✅ 7/7 passed |
+| `pnpm typecheck` | ✅ Clean |
+| `pnpm lint` (incl. schema + load-options validators) | ✅ Clean |
+| Biome pre-commit hook | ✅ Clean |
+| Manual UI smoke test | ✅ Get + Get Many both work |
+
+One typecheck issue was caught and fixed: mock `params` objects in the test file were typed as `Record<string, unknown>` but `getNodeParameter` requires a narrower return type. Changed to `Record<string, string | number | boolean>`.
+
+### What I'd do differently with more time
+
+- Add a workflow-level integration test using `NodeTestHarness` + `nock` to intercept real HTTP calls
+- Add retry logic in `pokeApiRequestAllItems` for rate-limit resilience on large `returnAll` runs
+- Consider adding a `.nvmrc` to the repo root (separate PR) to prevent the Node version mismatch footgun for new contributors
