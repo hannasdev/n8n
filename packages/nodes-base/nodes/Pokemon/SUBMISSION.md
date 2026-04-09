@@ -7,7 +7,7 @@ I started by reading the assignment and the existing codebase together with Clau
 The node lives in `packages/nodes-base/nodes/Pokemon/` and consists of:
 
 | File | Purpose |
-|---|---|
+| --- | --- |
 | `Pokemon.node.ts` | Node class: `INodeTypeDescription` (UI schema) + `execute` (runtime logic) |
 | `GenericFunctions.ts` | HTTP helpers: `pokeApiRequest`, `pokeApiRequestAllItems` |
 | `Pokemon.node.json` | Codex metadata (category, documentation link) |
@@ -61,12 +61,17 @@ The node is registered in `packages/nodes-base/package.json` under `n8n.nodes`.
 All HTTP calls are mocked with `jest.spyOn` on `GenericFunctions` — no real network requests.
 
 **Quality gates:**
+
 - `pnpm typecheck` — clean
 - `pnpm lint` — clean (includes `validate-load-options-methods` and `validate-schema-versions` scripts)
 - Biome pre-commit hook — clean
 
 **Manual smoke test:**
-Ran `pnpm dev` on Node.js 22, opened `http://localhost:5678`, created a workflow with the Pokémon node. Verified:
+
+Ran `pnpm dev` on Node.js 22, opened `http://localhost:5678`, created a workflow with the Pokémon node.
+
+Verified:
+
 - `Get` with name `pikachu` returns full Pokémon object
 - `Get` with ID `25` returns the same object
 - `Get Many` with limit 5 returns 5 entries
@@ -95,7 +100,7 @@ The full list of task-relevant prompts is in `prompts.md`. The build-debugging d
 ## Supplementary files
 
 | File | Contents |
-|---|---|
+| --- | --- |
 | `Steps.md` | Chronological working notes: initial plan, build failures encountered, implementation order, quality checks |
 | `prompts.md` | All prompts sent to Claude that relate directly to the Pokémon node task |
 | `SIDEQUEST.md` | Prompts and diagnosis for the unrelated build failures (`avsc@5.7.6` / Node.js 22 incompatibility) encountered before the task could begin |
