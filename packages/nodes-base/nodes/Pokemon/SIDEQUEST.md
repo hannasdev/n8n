@@ -586,3 +586,13 @@ Now you can work on the Pokemon node. What's the current state of Pokemon.node.t
 38: Please review our chat history and give me a proposal for a bugfix instruction that I can share with the repo owners
 
 *We report the issue to the official repo and open a PR for the fix*
+
+---
+
+## Post-session hypothesis: Intel → M1 migration as a contributing factor
+
+After the session, I reflected on why the sqlite3 binary issue might have been particularly acute on this machine. I had migrated my setup from an Intel Mac to an M1 Mac several months prior. During that migration I hadn't accounted for the architecture switch, and several apps were initially running as x64 binaries under Rosetta 2 (Apple's transparent x64-to-arm64 translation layer), which is why many of them "just worked" without reinstallation.
+
+However, for native Node addons (`.node` files), Rosetta doesn't bridge the gap: an arm64 Node.js process cannot load an x64 `.node` binary — it fails with "No native build was found" or a similar error. pnpm uses a content-addressable store (`~/Library/pnpm/store`). If that store was migrated from the Intel machine, it could contain cached x64 native binaries. When `pnpm install` runs on the M1 and finds a content-hash match in the store, it links from cache rather than re-downloading — potentially landing an x64 `node_sqlite3.node` that silently fails to load on arm64.
+
+This is a plausible additional contributor to the sqlite3 failure, on top of the Node version mismatch already identified. The clean fix for anyone in this situation: `pnpm store prune` followed by a fresh `pnpm install` under the correct Node version on the arm64 machine.
